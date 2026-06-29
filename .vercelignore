@@ -1,0 +1,9 @@
+# Only ship the page + assets. Exclude docs, local tooling, and duplicate root images.
+*.md
+.claude/
+
+# Root-level source images are duplicated under assets/ (which the page actually uses).
+/dumbbell.jpg
+/food.jpg
+/portrait.jpg
+/skincare.jpg

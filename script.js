@@ -1,216 +1,203 @@
 /* ============================================================
-   KEEP YOUR FACE — script.js
+   GHOSTED — Landing Page Scripts
    ============================================================ */
 
-/* -----------------------------------------------------------
-   1) CHECKOUT URL — single source of truth.
-   Replace the placeholder with your real checkout link.
-   Every CTA on the page points here, and UTM / query params
-   from the ad click are preserved and appended automatically.
-   ----------------------------------------------------------- */
-const CHECKOUT_URL = "https://pay.kiwify.com/Rd5pMa7";
-
-/* Selling price (kept here so tracking events stay in sync with the page). */
-const PRICE = 17.00;
-
-/* -----------------------------------------------------------
-   2) SOCIAL PROOF CONFIG (Block 2 + hero rating)
-   Honest only. Leave REVIEW_COUNT as "—" until you have a real,
-   verifiable number. RATING drives every star/number on the page.
-   ----------------------------------------------------------- */
-const RATING = "4.8";
-const REVIEW_COUNT = "—"; // e.g. "1,240" once you have a real, verifiable count
-
-/* -----------------------------------------------------------
-   3) URGENCY CONFIG
-   ⚠️ ONLY USE REAL URGENCY. DO NOT FAKE SCARCITY.
-   Default: NO countdown — an honest "reason-why" (founding-reader
-   launch price) is shown instead.
-   To use a countdown, you MUST have a real deadline:
-     set SHOW_COUNTDOWN = true and OFFER_DEADLINE to a real date/time.
-   Never ship a fake resetting timer.
-   ----------------------------------------------------------- */
-const SHOW_COUNTDOWN = false;                  // true ONLY with a real deadline
-const OFFER_DEADLINE = "2026-12-31T23:59:59";  // real end date/time when SHOW_COUNTDOWN is true
-
-/* ===========================================================
-   CTA WIRING — point every CTA at CHECKOUT_URL, preserve UTMs,
-   and fire a conversion event on click.
-   =========================================================== */
-(function wireCTAs() {
-  const incoming = window.location.search; // e.g. ?utm_source=meta&utm_campaign=...
-
-  function buildCheckoutHref(base) {
-    if (!base || base.indexOf("CHECKOUT-URL-HERE") !== -1) return base; // placeholder untouched
-    if (!incoming) return base;
-    // Append incoming query params without stripping any already on the base URL.
-    const sep = base.indexOf("?") === -1 ? "?" : "&";
-    return base + sep + incoming.substring(1);
-  }
-
-  const ctas = document.querySelectorAll("[data-cta]");
-  ctas.forEach(function (el) {
-    const href = el.getAttribute("href") || "";
-    // Anchor links (#offer) stay as-is for smooth scroll; real checkout links get UTMs.
-    if (href.charAt(0) !== "#") {
-      el.setAttribute("href", buildCheckoutHref(CHECKOUT_URL));
-    }
-    el.setAttribute("data-checkout", CHECKOUT_URL);
-
-    el.addEventListener("click", function () {
-      /* ---- CONVERSION TRACKING PLACEHOLDER ----
-         Fires a standard InitiateCheckout / conversion event.
-         Uncomment once your pixels are installed (see <head>). */
-      // if (window.fbq) { fbq('track', 'InitiateCheckout', { value: PRICE, currency: 'USD' }); }
-      // if (window.gtag) { gtag('event', 'begin_checkout', { value: PRICE, currency: 'USD' }); }
-      // if (window.dataLayer) { window.dataLayer.push({ event: 'initiate_checkout', value: PRICE, currency: 'USD' }); }
-    });
-  });
-})();
-
-/* ===========================================================
-   SMOOTH SCROLL for in-page anchor CTAs (#offer, etc.)
-   =========================================================== */
-(function smoothAnchors() {
-  document.querySelectorAll('a[href^="#"]').forEach(function (a) {
-    a.addEventListener("click", function (e) {
-      const id = a.getAttribute("href");
-      if (id.length < 2) return;
-      const target = document.querySelector(id);
-      if (!target) return;
-      e.preventDefault();
-      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      target.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
-    });
-  });
-})();
-
-/* ===========================================================
-   STICKY MOBILE CTA BAR — appears after the hero scrolls out.
-   =========================================================== */
-(function stickyBar() {
-  const bar = document.getElementById("stickybar");
-  const hero = document.querySelector(".hero");
-  if (!bar || !hero) return;
-
-  if ("IntersectionObserver" in window) {
-    const obs = new IntersectionObserver(function (entries) {
-      entries.forEach(function (entry) {
-        // Show bar once the hero is no longer intersecting (scrolled past).
-        if (entry.isIntersecting) {
-          bar.classList.remove("is-visible");
-          bar.setAttribute("aria-hidden", "true");
-        } else {
-          bar.classList.add("is-visible");
-          bar.setAttribute("aria-hidden", "false");
-        }
-      });
-    }, { threshold: 0, rootMargin: "-80px 0px 0px 0px" });
-    obs.observe(hero);
-  } else {
-    // Fallback: simple scroll check.
-    window.addEventListener("scroll", function () {
-      if (window.scrollY > hero.offsetHeight) {
-        bar.classList.add("is-visible");
-        bar.setAttribute("aria-hidden", "false");
-      } else {
-        bar.classList.remove("is-visible");
-        bar.setAttribute("aria-hidden", "true");
-      }
+/* ---- Navbar scroll effect ---- */
+const navbar = document.getElementById('navbar');
+if (navbar) {
+    window.addEventListener('scroll', () => {
+        navbar.classList.toggle('scrolled', window.scrollY > 70);
     }, { passive: true });
-  }
-})();
+}
 
-/* ===========================================================
-   SCROLL REVEAL — fade + 12px rise on section entry.
-   Respects prefers-reduced-motion (handled in CSS too).
-   =========================================================== */
-(function scrollReveal() {
-  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  // Tag sections for reveal.
-  const targets = document.querySelectorAll(".section, .hero__frame, .offer-card");
-  targets.forEach(function (el) { el.classList.add("reveal"); });
-
-  if (reduce || !("IntersectionObserver" in window)) {
-    targets.forEach(function (el) { el.classList.add("is-in"); });
-    return;
-  }
-
-  const obs = new IntersectionObserver(function (entries) {
-    entries.forEach(function (entry) {
-      if (entry.isIntersecting) {
-        entry.target.classList.add("is-in");
-        obs.unobserve(entry.target);
-      }
+/* ---- Scroll-triggered fade-in ---- */
+const fadeEls = document.querySelectorAll('.fade-in');
+const fadeObserver = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+        if (entry.isIntersecting) {
+            entry.target.classList.add('visible');
+            fadeObserver.unobserve(entry.target);
+        }
     });
-  }, { threshold: 0.08 });
+}, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+fadeEls.forEach(el => fadeObserver.observe(el));
 
-  targets.forEach(function (el) { obs.observe(el); });
+/* ---- Counter animation for stats ---- */
+function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
+function runCounter(el, target) {
+    const duration = 1800;
+    const start = performance.now();
+    const tick = (now) => {
+        const elapsed = now - start;
+        const progress = Math.min(elapsed / duration, 1);
+        el.textContent = Math.round(easeOutCubic(progress) * target);
+        if (progress < 1) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+}
+const statNums = document.querySelectorAll('.stat-num');
+const statsObserver = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+        if (entry.isIntersecting) {
+            runCounter(entry.target, parseInt(entry.target.dataset.target, 10));
+            statsObserver.unobserve(entry.target);
+        }
+    });
+}, { threshold: 0.5 });
+statNums.forEach(el => statsObserver.observe(el));
+
+/* ---- FAQ accordion ---- */
+document.querySelectorAll('.faq-item').forEach(item => {
+    const btn = item.querySelector('.faq-q');
+    btn.addEventListener('click', () => {
+        const isOpen = item.classList.contains('open');
+        document.querySelectorAll('.faq-item').forEach(i => {
+            i.classList.remove('open');
+            i.querySelector('.faq-q').setAttribute('aria-expanded', 'false');
+        });
+        if (!isOpen) {
+            item.classList.add('open');
+            btn.setAttribute('aria-expanded', 'true');
+        }
+    });
+});
+
+/* ---- Book floating animation (desktop only) ---- */
+const bookWrap = document.querySelector('.book-wrap:not(.upsell-book)');
+if (bookWrap && window.innerWidth > 960) {
+    let angle = 0;
+    const floatBook = () => {
+        angle += 0.015;
+        const y = Math.sin(angle) * 6;
+        const rx = Math.sin(angle * .7) * 1.5;
+        bookWrap.style.transform = `perspective(900px) rotateY(-12deg) rotateX(${4 + rx}deg) translateY(${y}px)`;
+        requestAnimationFrame(floatBook);
+    };
+    floatBook();
+}
+
+/* ---- Smooth scroll for anchor links ---- */
+document.querySelectorAll('a[href^="#"]').forEach(link => {
+    link.addEventListener('click', (e) => {
+        const id = link.getAttribute('href');
+        if (id.length > 1) {
+            const target = document.querySelector(id);
+            if (target) {
+                e.preventDefault();
+                target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        }
+    });
+});
+
+/* ---- Sticky Mobile CTA ---- */
+(function setupStickyCta() {
+    const sticky = document.getElementById('stickyCta');
+    const hero = document.getElementById('hero');
+    const finalCta = document.getElementById('cta-final');
+    if (!sticky || !hero || !finalCta) return;
+
+    let visible = false;
+    const update = () => {
+        const heroBottom = hero.offsetTop + hero.offsetHeight - 100;
+        const finalTop = finalCta.getBoundingClientRect().top;
+        const scrolledPastHero = window.scrollY > heroBottom;
+        const finalVisible = finalTop < window.innerHeight * 0.7;
+        const shouldShow = scrolledPastHero && !finalVisible;
+
+        if (shouldShow !== visible) {
+            sticky.classList.toggle('visible', shouldShow);
+            sticky.setAttribute('aria-hidden', shouldShow ? 'false' : 'true');
+            visible = shouldShow;
+        }
+    };
+
+    window.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    update();
 })();
 
-/* ===========================================================
-   SOCIAL PROOF — populate rating + review count from config.
-   =========================================================== */
-(function socialProof() {
-  document.querySelectorAll("[data-rating]").forEach(function (el) { el.textContent = RATING; });
-  document.querySelectorAll("[data-review-count]").forEach(function (el) { el.textContent = REVIEW_COUNT; });
+/* ============================================================
+   ANALYTICS HELPERS — reads dataset with defaults
+   ============================================================ */
+function getProductData(el) {
+    return {
+        name:  (el && el.dataset.product)    || 'GHOSTED',
+        id:    (el && el.dataset.productId)  || 'ghosted',
+        value: parseFloat((el && el.dataset.value) || '37')
+    };
+}
+
+/* ViewContent — fires when the CTA enters the viewport */
+(function setupViewContent() {
+    const ctaSection = document.getElementById('cta') || document.getElementById('cta-final');
+    if (!ctaSection) return;
+
+    const product = getProductData(ctaSection);
+
+    const fireViewContent = () => {
+        if (typeof fbq !== 'undefined') {
+            fbq('track', 'ViewContent', {
+                content_name: product.name,
+                content_category: 'Ebook',
+                content_ids: [product.id],
+                content_type: 'product',
+                value: product.value,
+                currency: 'USD'
+            });
+        }
+        if (typeof gtag !== 'undefined') {
+            gtag('event', 'view_item', {
+                currency: 'USD',
+                value: product.value,
+                items: [{
+                    item_id: product.id,
+                    item_name: product.name,
+                    price: product.value,
+                    quantity: 1
+                }]
+            });
+        }
+    };
+
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                fireViewContent();
+                observer.unobserve(entry.target);
+            }
+        });
+    }, { threshold: 0.4 });
+    observer.observe(ctaSection);
 })();
 
-/* ===========================================================
-   URGENCY — honest only.
-   Default: reason-why note stays; countdown stays hidden.
-   Countdown runs ONLY when SHOW_COUNTDOWN is true AND OFFER_DEADLINE
-   is a valid future date. Never a fake resetting timer.
-   =========================================================== */
-(function urgency() {
-  const root = document.getElementById("countdown");
-  const reason = document.getElementById("reasonwhy");
-  if (!root) return;
+/* CTA Clicks — InitiateCheckout + begin_checkout */
+document.querySelectorAll('a[data-cta]').forEach(btn => {
+    btn.addEventListener('click', () => {
+        const ctaLocation = btn.dataset.cta;
+        const product = getProductData(btn);
 
-  const end = new Date(OFFER_DEADLINE).getTime();
-  const valid = SHOW_COUNTDOWN && !isNaN(end);
-
-  if (!valid) {
-    // keep honest reason-why; ensure countdown stays hidden
-    root.hidden = true;
-    return;
-  }
-
-  // real deadline → show countdown, hide the reason-why line
-  root.hidden = false;
-  if (reason) reason.hidden = true;
-
-  const dEl = root.querySelector("[data-d]");
-  const hEl = root.querySelector("[data-h]");
-  const mEl = root.querySelector("[data-m]");
-  const sEl = root.querySelector("[data-s]");
-  if (!hEl || !mEl || !sEl) return;
-
-  function pad(n) { return String(n).padStart(2, "0"); }
-
-  function tick() {
-    let diff = end - Date.now();
-    if (diff < 0) diff = 0;
-    const total = Math.floor(diff / 1000);
-    const d = Math.floor(total / 86400);
-    const h = Math.floor((total % 86400) / 3600);
-    const m = Math.floor((total % 3600) / 60);
-    const s = total % 60;
-    if (dEl) dEl.textContent = d;
-    hEl.textContent = pad(h);
-    mEl.textContent = pad(m);
-    sEl.textContent = pad(s);
-    if (diff === 0) { clearInterval(timer); }
-  }
-
-  tick();
-  const timer = setInterval(tick, 1000);
-})();
-
-/* ===========================================================
-   FOOTER YEAR
-   =========================================================== */
-(function footerYear() {
-  const y = document.getElementById("year");
-  if (y) y.textContent = new Date().getFullYear();
-})();
+        if (typeof fbq !== 'undefined') {
+            fbq('track', 'InitiateCheckout', {
+                content_name: product.name,
+                content_ids: [product.id],
+                value: product.value,
+                currency: 'USD',
+                source: ctaLocation
+            });
+        }
+        if (typeof gtag !== 'undefined') {
+            gtag('event', 'begin_checkout', {
+                currency: 'USD',
+                value: product.value,
+                cta_source: ctaLocation,
+                items: [{
+                    item_id: product.id,
+                    item_name: product.name,
+                    price: product.value,
+                    quantity: 1
+                }]
+            });
+        }
+    });
+});

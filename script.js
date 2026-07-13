@@ -1,5 +1,5 @@
 /* ============================================================
-   GHOSTED — Landing Page Scripts
+   GHOSTED — Landing Page Scripts (US / EN)
    ============================================================ */
 
 /* ---- Navbar scroll effect ---- */
@@ -118,7 +118,7 @@ document.querySelectorAll('a[href^="#"]').forEach(link => {
 })();
 
 /* ============================================================
-   ANALYTICS HELPERS — reads dataset with defaults
+   ANALYTICS HELPERS — reads dataset with defaults (USD)
    ============================================================ */
 function getProductData(el) {
     return {
@@ -139,7 +139,7 @@ function getProductData(el) {
         if (typeof fbq !== 'undefined') {
             fbq('track', 'ViewContent', {
                 content_name: product.name,
-                content_category: 'Ebook',
+                content_category: 'Sales Scripts',
                 content_ids: [product.id],
                 content_type: 'product',
                 value: product.value,
